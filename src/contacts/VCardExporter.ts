@@ -2,7 +2,7 @@ import type {Contact} from "../api/entities/tutanota/TypeRefs.js"
 import {convertToDataFile} from "../api/common/DataFile"
 import {createFile} from "../api/entities/tutanota/TypeRefs.js"
 import {stringToUtf8Uint8Array} from "@tutao/tutanota-utils"
-import {ContactAddressType, ContactPhoneNumberType} from "../api/common/TutanotaConstants"
+import {ContactAddressType, ContactPhoneNumberType, ContactSocialType} from "../api/common/TutanotaConstants"
 import type {ContactMailAddress} from "../api/entities/tutanota/TypeRefs.js"
 import type {ContactAddress} from "../api/entities/tutanota/TypeRefs.js"
 import type {ContactPhoneNumber} from "../api/entities/tutanota/TypeRefs.js"
@@ -162,9 +162,35 @@ export function _socialIdsToVCardSocialUrls(
 		//IN VCARD 3.0 is no type for URLS
 		return {
 			KIND: "",
-			CONTENT: sId.socialId,
+			CONTENT: _socialIdToUrl(sId),
 		}
 	})
+}
+
+export function _socialIdToUrl(sId: ContactSocialId): string {
+	const value = sId.socialId.trim()
+	if (/^https?:\/\//i.test(value)) {
+		return value
+	}
+	const prefix = value.indexOf("www.") === 0 ? "https://" : "https://www."
+	let path = ""
+	if (value.indexOf(".") === -1) {
+		switch (sId.type) {
+			case ContactSocialType.TWITTER:
+				path = "twitter.com/"
+				break
+			case ContactSocialType.FACEBOOK:
+				path = "facebook.com/"
+				break
+			case ContactSocialType.XING:
+				path = "xing.com/profile/"
+				break
+			case ContactSocialType.LINKED_IN:
+				path = "linkedin.com/in/"
+				break
+		}
+	}
+	return `${prefix}${path}${value}`
 }
 
 /**
@@ -204,7 +230,6 @@ function _getFoldedString(text: string): string {
 function _getVCardEscaped(content: string): string {
 	content = content.replace(/\n/g, "\\n")
 	content = content.replace(/;/g, "\\;")
-	content = content.replace(/:/g, "\\:")
 	content = content.replace(/,/g, "\\,")
 	return content
 }

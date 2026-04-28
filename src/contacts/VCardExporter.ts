@@ -2,7 +2,7 @@ import type {Contact} from "../api/entities/tutanota/TypeRefs.js"
 import {convertToDataFile} from "../api/common/DataFile"
 import {createFile} from "../api/entities/tutanota/TypeRefs.js"
 import {stringToUtf8Uint8Array} from "@tutao/tutanota-utils"
-import {ContactAddressType, ContactPhoneNumberType} from "../api/common/TutanotaConstants"
+import {ContactAddressType, ContactPhoneNumberType, ContactSocialType} from "../api/common/TutanotaConstants"
 import type {ContactMailAddress} from "../api/entities/tutanota/TypeRefs.js"
 import type {ContactAddress} from "../api/entities/tutanota/TypeRefs.js"
 import type {ContactPhoneNumber} from "../api/entities/tutanota/TypeRefs.js"
@@ -160,9 +160,31 @@ export function _socialIdsToVCardSocialUrls(
 }[] {
 	return socialIds.map(sId => {
 		//IN VCARD 3.0 is no type for URLS
+		// If already a full URL, use as-is; otherwise construct from type and vanity handle
+		let url: string
+		if (sId.socialId.startsWith('http://') || sId.socialId.startsWith('https://')) {
+			url = sId.socialId
+		} else {
+			switch (sId.type) {
+				case ContactSocialType.TWITTER:
+					url = 'https://twitter.com/' + sId.socialId
+					break
+				case ContactSocialType.FACEBOOK:
+					url = 'https://facebook.com/' + sId.socialId
+					break
+				case ContactSocialType.XING:
+					url = 'https://xing.com/' + sId.socialId
+					break
+				case ContactSocialType.LINKED_IN:
+					url = 'https://linkedin.com/in/' + sId.socialId
+					break
+				default:
+					url = sId.socialId
+			}
+		}
 		return {
 			KIND: "",
-			CONTENT: sId.socialId,
+			CONTENT: url,
 		}
 	})
 }
@@ -204,7 +226,8 @@ function _getFoldedString(text: string): string {
 function _getVCardEscaped(content: string): string {
 	content = content.replace(/\n/g, "\\n")
 	content = content.replace(/;/g, "\\;")
-	content = content.replace(/:/g, "\\:")
+	// RFC 6350 §6.7.8: colons in URL schemes must not be escaped
+	// (the : in https:// etc. must remain unescaped)
 	content = content.replace(/,/g, "\\,")
 	return content
 }

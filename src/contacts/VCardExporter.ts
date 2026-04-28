@@ -178,11 +178,12 @@ export function _vCardFormatArrayToString(
 	}[],
 	tagContent: string,
 ): string {
+	const escapeFn = tagContent === "URL" ? _getVCardEscapedWithoutColon : _getVCardEscaped
 	return typeAndContentArray.reduce((result, elem) => {
 		if (elem.KIND) {
-			return result + _getFoldedString(tagContent + ";TYPE=" + elem.KIND + ":" + _getVCardEscaped(elem.CONTENT)) + "\n"
+			return result + _getFoldedString(tagContent + ";TYPE=" + elem.KIND + ":" + escapeFn(elem.CONTENT)) + "\n"
 		} else {
-			return result + _getFoldedString(tagContent + ":" + _getVCardEscaped(elem.CONTENT)) + "\n"
+			return result + _getFoldedString(tagContent + ":" + escapeFn(elem.CONTENT)) + "\n"
 		}
 	}, "")
 }
@@ -205,6 +206,13 @@ function _getVCardEscaped(content: string): string {
 	content = content.replace(/\n/g, "\\n")
 	content = content.replace(/;/g, "\\;")
 	content = content.replace(/:/g, "\\:")
+	content = content.replace(/,/g, "\\,")
+	return content
+}
+
+function _getVCardEscapedWithoutColon(content: string): string {
+	content = content.replace(/\n/g, "\\n")
+	content = content.replace(/;/g, "\\;")
 	content = content.replace(/,/g, "\\,")
 	return content
 }

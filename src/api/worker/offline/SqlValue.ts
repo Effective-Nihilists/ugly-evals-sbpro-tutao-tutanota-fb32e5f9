@@ -1,4 +1,10 @@
-import {mapObject} from "@tutao/tutanota-utils"
+function mapObject<K extends string | number | symbol, V, R>(mapper: (arg0: V) => R, obj: Record<K, V>): Record<K, R> {
+	const newObj = {} as Record<K, R>
+	for (const key of Object.keys(obj) as K[]) {
+		newObj[key] = mapper(obj[key])
+	}
+	return newObj
+}
 
 export type SqlValue = null | string | number | Uint8Array
 

@@ -2,7 +2,7 @@ import type {Contact} from "../api/entities/tutanota/TypeRefs.js"
 import {convertToDataFile} from "../api/common/DataFile"
 import {createFile} from "../api/entities/tutanota/TypeRefs.js"
 import {stringToUtf8Uint8Array} from "@tutao/tutanota-utils"
-import {ContactAddressType, ContactPhoneNumberType} from "../api/common/TutanotaConstants"
+import {ContactAddressType, ContactPhoneNumberType, ContactSocialType} from "../api/common/TutanotaConstants"
 import type {ContactMailAddress} from "../api/entities/tutanota/TypeRefs.js"
 import type {ContactAddress} from "../api/entities/tutanota/TypeRefs.js"
 import type {ContactPhoneNumber} from "../api/entities/tutanota/TypeRefs.js"
@@ -162,9 +162,61 @@ export function _socialIdsToVCardSocialUrls(
 		//IN VCARD 3.0 is no type for URLS
 		return {
 			KIND: "",
-			CONTENT: sId.socialId,
+			CONTENT: _getSocialUrl(sId),
 		}
 	})
+}
+
+function _getSocialUrl(element: ContactSocialId): string {
+	let socialUrlType = ""
+	let http = "https://"
+	let worldwidew = "www."
+
+	switch (element.type) {
+		case ContactSocialType.TWITTER:
+			socialUrlType = "twitter.com/"
+
+			if (element.socialId.indexOf("http") !== -1 || element.socialId.indexOf(worldwidew) !== -1) {
+				socialUrlType = ""
+			}
+
+			break
+
+		case ContactSocialType.FACEBOOK:
+			socialUrlType = "facebook.com/"
+
+			if (element.socialId.indexOf("http") !== -1 || element.socialId.indexOf(worldwidew) !== -1) {
+				socialUrlType = ""
+			}
+
+			break
+
+		case ContactSocialType.XING:
+			socialUrlType = "xing.com/profile/"
+
+			if (element.socialId.indexOf("http") !== -1 || element.socialId.indexOf(worldwidew) !== -1) {
+				socialUrlType = ""
+			}
+
+			break
+
+		case ContactSocialType.LINKED_IN:
+			socialUrlType = "linkedin.com/in/"
+
+			if (element.socialId.indexOf("http") !== -1 || element.socialId.indexOf(worldwidew) !== -1) {
+				socialUrlType = ""
+			}
+	}
+
+	if (element.socialId.indexOf("http") !== -1) {
+		http = ""
+	}
+
+	if (element.socialId.indexOf(worldwidew) !== -1) {
+		worldwidew = ""
+	}
+
+	return `${http}${worldwidew}${socialUrlType}${element.socialId.trim()}`
 }
 
 /**
@@ -180,9 +232,9 @@ export function _vCardFormatArrayToString(
 ): string {
 	return typeAndContentArray.reduce((result, elem) => {
 		if (elem.KIND) {
-			return result + _getFoldedString(tagContent + ";TYPE=" + elem.KIND + ":" + _getVCardEscaped(elem.CONTENT)) + "\n"
+			return result + _getFoldedString(tagContent + ";TYPE=" + elem.KIND + ":" + _getVCardEscaped(elem.CONTENT, tagContent === "URL")) + "\n"
 		} else {
-			return result + _getFoldedString(tagContent + ":" + _getVCardEscaped(elem.CONTENT)) + "\n"
+			return result + _getFoldedString(tagContent + ":" + _getVCardEscaped(elem.CONTENT, tagContent === "URL")) + "\n"
 		}
 	}, "")
 }
@@ -201,10 +253,12 @@ function _getFoldedString(text: string): string {
 	return text
 }
 
-function _getVCardEscaped(content: string): string {
+function _getVCardEscaped(content: string, isUrl: boolean = false): string {
 	content = content.replace(/\n/g, "\\n")
 	content = content.replace(/;/g, "\\;")
-	content = content.replace(/:/g, "\\:")
+	if (!isUrl) {
+		content = content.replace(/:/g, "\\:")
+	}
 	content = content.replace(/,/g, "\\,")
 	return content
 }

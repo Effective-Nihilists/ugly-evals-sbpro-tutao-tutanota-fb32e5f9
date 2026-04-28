@@ -9,7 +9,7 @@ import type {DesktopUtils} from "../DesktopUtils.js"
 import type * as FsModule from "fs"
 import {CancelledError} from "../../api/common/error/CancelledError.js"
 import {BuildConfigKey, DesktopConfigKey} from "../config/ConfigKeys.js"
-import {WriteStream} from "fs-extra"
+type WriteStream = any
 // Make sure to only import the type
 import type {FileUri} from "../../native/common/FileApp.js"
 import type http from "http"

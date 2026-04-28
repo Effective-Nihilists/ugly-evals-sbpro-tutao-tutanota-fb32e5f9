@@ -7,10 +7,6 @@ import type {ContactMailAddress} from "../api/entities/tutanota/TypeRefs.js"
 import type {ContactAddress} from "../api/entities/tutanota/TypeRefs.js"
 import type {ContactPhoneNumber} from "../api/entities/tutanota/TypeRefs.js"
 import type {ContactSocialId} from "../api/entities/tutanota/TypeRefs.js"
-import {assertMainOrNode} from "../api/common/Env"
-import {locator} from "../api/main/MainLocator"
-
-assertMainOrNode()
 
 export function exportContacts(contacts: Contact[]): Promise<void> {
 	let vCardFile = contactsToVCard(contacts)
@@ -19,7 +15,9 @@ export function exportContacts(contacts: Contact[]): Promise<void> {
 	tmpFile.name = "vCard3.0.vcf"
 	tmpFile.mimeType = "vCard/rfc2426"
 	tmpFile.size = String(data.byteLength)
-	return locator.fileController.saveDataFile(convertToDataFile(tmpFile, data))
+	return import("../api/main/MainLocator").then(({locator}) =>
+		locator.fileController.saveDataFile(convertToDataFile(tmpFile, data))
+	)
 }
 
 /**

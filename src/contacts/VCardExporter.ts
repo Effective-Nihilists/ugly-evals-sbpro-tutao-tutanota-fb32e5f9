@@ -9,6 +9,7 @@ import type {ContactPhoneNumber} from "../api/entities/tutanota/TypeRefs.js"
 import type {ContactSocialId} from "../api/entities/tutanota/TypeRefs.js"
 import {assertMainOrNode} from "../api/common/Env"
 import {locator} from "../api/main/MainLocator"
+import {getSocialUrl} from "./ContactUtils.js"
 
 assertMainOrNode()
 
@@ -162,7 +163,7 @@ export function _socialIdsToVCardSocialUrls(
 		//IN VCARD 3.0 is no type for URLS
 		return {
 			KIND: "",
-			CONTENT: sId.socialId,
+			CONTENT: getSocialUrl(sId),
 		}
 	})
 }
@@ -179,10 +180,12 @@ export function _vCardFormatArrayToString(
 	tagContent: string,
 ): string {
 	return typeAndContentArray.reduce((result, elem) => {
+		// URL fields should not have colons in the scheme escaped (RFC 6350)
+		const escapeFn = tagContent === "URL" ? _getVCardEscapedUrl : _getVCardEscaped
 		if (elem.KIND) {
-			return result + _getFoldedString(tagContent + ";TYPE=" + elem.KIND + ":" + _getVCardEscaped(elem.CONTENT)) + "\n"
+			return result + _getFoldedString(tagContent + ";TYPE=" + elem.KIND + ":" + escapeFn(elem.CONTENT)) + "\n"
 		} else {
-			return result + _getFoldedString(tagContent + ":" + _getVCardEscaped(elem.CONTENT)) + "\n"
+			return result + _getFoldedString(tagContent + ":" + escapeFn(elem.CONTENT)) + "\n"
 		}
 	}, "")
 }
@@ -205,6 +208,20 @@ function _getVCardEscaped(content: string): string {
 	content = content.replace(/\n/g, "\\n")
 	content = content.replace(/;/g, "\\;")
 	content = content.replace(/:/g, "\\:")
+	content = content.replace(/,/g, "\\,")
+	return content
+}
+
+/**
+ * Escapes content for vCard URL fields according to RFC 6350.
+ * Unlike regular vCard escaping, this does NOT escape colons in URL schemes (e.g., https://).
+ * This ensures URLs remain valid and RFC-compliant.
+ */
+function _getVCardEscapedUrl(content: string): string {
+	content = content.replace(/\n/g, "\\n")
+	content = content.replace(/;/g, "\\;")
+	// Don't escape colons at all for URLs - RFC 6350 section 6.7.8 shows URL examples with unescaped colons
+	// We only escape newlines, semicolons, and commas for URL fields
 	content = content.replace(/,/g, "\\,")
 	return content
 }

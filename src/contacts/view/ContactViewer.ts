@@ -13,6 +13,7 @@ import type {Contact} from "../../api/entities/tutanota/TypeRefs.js"
 import type {ContactSocialId} from "../../api/entities/tutanota/TypeRefs.js"
 import {locator} from "../../api/main/MainLocator"
 import {newMailEditorFromTemplate} from "../../mail/editor/MailEditor"
+import {getSocialUrl as getSocialUrlUtil} from "../ContactUtils"
 import {logins} from "../../api/main/LoginController"
 import {downcast, NBSP, noOp, ofClass} from "@tutao/tutanota-utils"
 import {ActionBar} from "../../gui/base/ActionBar"
@@ -218,55 +219,7 @@ export class ContactViewer implements ClassComponent {
 	}
 
 	getSocialUrl(element: ContactSocialId): string {
-		let socialUrlType = ""
-		let http = "https://"
-		let worldwidew = "www."
-
-		switch (element.type) {
-			case ContactSocialType.TWITTER:
-				socialUrlType = "twitter.com/"
-
-				if (element.socialId.indexOf("http") !== -1 || element.socialId.indexOf(worldwidew) !== -1) {
-					socialUrlType = ""
-				}
-
-				break
-
-			case ContactSocialType.FACEBOOK:
-				socialUrlType = "facebook.com/"
-
-				if (element.socialId.indexOf("http") !== -1 || element.socialId.indexOf(worldwidew) !== -1) {
-					socialUrlType = ""
-				}
-
-				break
-
-			case ContactSocialType.XING:
-				socialUrlType = "xing.com/profile/"
-
-				if (element.socialId.indexOf("http") !== -1 || element.socialId.indexOf(worldwidew) !== -1) {
-					socialUrlType = ""
-				}
-
-				break
-
-			case ContactSocialType.LINKED_IN:
-				socialUrlType = "linkedin.com/in/"
-
-				if (element.socialId.indexOf("http") !== -1 || element.socialId.indexOf(worldwidew) !== -1) {
-					socialUrlType = ""
-				}
-		}
-
-		if (element.socialId.indexOf("http") !== -1) {
-			http = ""
-		}
-
-		if (element.socialId.indexOf(worldwidew) !== -1) {
-			worldwidew = ""
-		}
-
-		return `${http}${worldwidew}${socialUrlType}${element.socialId.trim()}`
+		return getSocialUrlUtil(element)
 	}
 
 	_writeMail(mailAddress: string): Promise<any> {

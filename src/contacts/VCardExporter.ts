@@ -2,7 +2,7 @@ import type {Contact} from "../api/entities/tutanota/TypeRefs.js"
 import {convertToDataFile} from "../api/common/DataFile"
 import {createFile} from "../api/entities/tutanota/TypeRefs.js"
 import {stringToUtf8Uint8Array} from "@tutao/tutanota-utils"
-import {ContactAddressType, ContactPhoneNumberType} from "../api/common/TutanotaConstants"
+import {ContactAddressType, ContactPhoneNumberType, ContactSocialType} from "../api/common/TutanotaConstants"
 import type {ContactMailAddress} from "../api/entities/tutanota/TypeRefs.js"
 import type {ContactAddress} from "../api/entities/tutanota/TypeRefs.js"
 import type {ContactPhoneNumber} from "../api/entities/tutanota/TypeRefs.js"
@@ -162,9 +162,45 @@ export function _socialIdsToVCardSocialUrls(
 		//IN VCARD 3.0 is no type for URLS
 		return {
 			KIND: "",
-			CONTENT: sId.socialId,
+			CONTENT: _getSocialUrl(sId),
 		}
 	})
+}
+
+function _getSocialUrl(element: ContactSocialId): string {
+	let socialUrlType = ""
+	let http = "https://"
+	let worldwidew = "www."
+
+	switch (element.type) {
+		case ContactSocialType.TWITTER:
+			socialUrlType = "twitter.com/"
+			break
+		case ContactSocialType.FACEBOOK:
+			socialUrlType = "facebook.com/"
+			break
+		case ContactSocialType.XING:
+			socialUrlType = "xing.com/profile/"
+			break
+		case ContactSocialType.LINKED_IN:
+			socialUrlType = "linkedin.com/in/"
+			break
+	}
+
+	if (element.socialId.indexOf("http") !== -1 || element.socialId.indexOf(worldwidew) !== -1) {
+		socialUrlType = ""
+	}
+
+	if (element.socialId.indexOf("http") !== -1) {
+		http = ""
+		worldwidew = ""
+	}
+
+	if (element.socialId.indexOf(worldwidew) !== -1) {
+		worldwidew = ""
+	}
+
+	return `${http}${worldwidew}${socialUrlType}${element.socialId.trim()}`
 }
 
 /**
@@ -204,7 +240,6 @@ function _getFoldedString(text: string): string {
 function _getVCardEscaped(content: string): string {
 	content = content.replace(/\n/g, "\\n")
 	content = content.replace(/;/g, "\\;")
-	content = content.replace(/:/g, "\\:")
 	content = content.replace(/,/g, "\\,")
 	return content
 }

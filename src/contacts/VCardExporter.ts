@@ -2,7 +2,11 @@ import type {Contact} from "../api/entities/tutanota/TypeRefs.js"
 import {convertToDataFile} from "../api/common/DataFile"
 import {createFile} from "../api/entities/tutanota/TypeRefs.js"
 import {stringToUtf8Uint8Array} from "@tutao/tutanota-utils"
-import {ContactAddressType, ContactPhoneNumberType} from "../api/common/TutanotaConstants"
+import {
+	ContactAddressType,
+	ContactPhoneNumberType,
+	ContactSocialType,
+} from "../api/common/TutanotaConstants"
 import type {ContactMailAddress} from "../api/entities/tutanota/TypeRefs.js"
 import type {ContactAddress} from "../api/entities/tutanota/TypeRefs.js"
 import type {ContactPhoneNumber} from "../api/entities/tutanota/TypeRefs.js"
@@ -159,12 +163,36 @@ export function _socialIdsToVCardSocialUrls(
 	CONTENT: string
 }[] {
 	return socialIds.map(sId => {
-		//IN VCARD 3.0 is no type for URLS
+		const socialId = sId.socialId.trim()
+		let url = socialId
+
+		if (socialId.indexOf("http") === -1 && socialId.indexOf("www.") === -1) {
+			const socialUrlType = getSocialUrlType(sId.type)
+			if (socialUrlType !== "") {
+				url = "https://www." + socialUrlType + socialId
+			}
+		}
+
 		return {
 			KIND: "",
-			CONTENT: sId.socialId,
+			CONTENT: url,
 		}
 	})
+}
+
+function getSocialUrlType(type: string): string {
+	switch (type) {
+		case ContactSocialType.TWITTER:
+			return "twitter.com/"
+		case ContactSocialType.FACEBOOK:
+			return "facebook.com/"
+		case ContactSocialType.XING:
+			return "xing.com/profile/"
+		case ContactSocialType.LINKED_IN:
+			return "linkedin.com/in/"
+		default:
+			return ""
+	}
 }
 
 /**
@@ -178,11 +206,12 @@ export function _vCardFormatArrayToString(
 	}[],
 	tagContent: string,
 ): string {
+	const doEscapeColon = tagContent !== "URL"
 	return typeAndContentArray.reduce((result, elem) => {
 		if (elem.KIND) {
-			return result + _getFoldedString(tagContent + ";TYPE=" + elem.KIND + ":" + _getVCardEscaped(elem.CONTENT)) + "\n"
+			return result + _getFoldedString(tagContent + ";TYPE=" + elem.KIND + ":" + _getVCardEscaped(elem.CONTENT, doEscapeColon)) + "\n"
 		} else {
-			return result + _getFoldedString(tagContent + ":" + _getVCardEscaped(elem.CONTENT)) + "\n"
+			return result + _getFoldedString(tagContent + ":" + _getVCardEscaped(elem.CONTENT, doEscapeColon)) + "\n"
 		}
 	}, "")
 }
@@ -201,10 +230,12 @@ function _getFoldedString(text: string): string {
 	return text
 }
 
-function _getVCardEscaped(content: string): string {
+function _getVCardEscaped(content: string, doEscapeColon: boolean = true): string {
 	content = content.replace(/\n/g, "\\n")
 	content = content.replace(/;/g, "\\;")
-	content = content.replace(/:/g, "\\:")
+	if (doEscapeColon) {
+		content = content.replace(/:/g, "\\:")
+	}
 	content = content.replace(/,/g, "\\,")
 	return content
 }
